@@ -1,0 +1,1052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Hackathon Judging Simulator v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
+
+  :root {
+    --bg: #0f0f0f; --bg2: #181818; --bg3: #222;
+    --border: #2e2e2e; --border2: #3a3a3a;
+    --text: #e8e8e8; --text2: #888; --text3: #555;
+    --accent: #4ade80; --accent2: #22c55e;
+    --blue: #60a5fa; --amber: #fbbf24; --pink: #f472b6;
+    --purple: #a78bfa; --red: #f87171;
+    --radius: 8px; --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'IBM Plex Sans', sans-serif; background: var(--bg); color: var(--text); font-size: 13px; min-height: 100vh; }
+  #app { max-width: 1200px; margin: 0 auto; padding: 24px 20px; }
+  .screen { display: none; }
+  .screen.active { display: block; }
+  h1 { font-size: 22px; font-weight: 600; letter-spacing: -0.5px; }
+  h2 { font-size: 16px; font-weight: 500; margin-bottom: 12px; }
+  h3 { font-size: 13px; font-weight: 500; margin-bottom: 8px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; }
+
+  .btn { background: transparent; border: 1px solid var(--border2); border-radius: var(--radius); padding: 6px 14px; font-size: 12px; cursor: pointer; color: var(--text); font-family: inherit; transition: all .12s; }
+  .btn:hover { background: var(--bg3); border-color: var(--border2); }
+  .btn.primary { background: var(--accent); color: #000; border-color: transparent; font-weight: 600; }
+  .btn.primary:hover { background: var(--accent2); }
+  .btn.sm { padding: 3px 10px; font-size: 11px; }
+  .btn.danger { color: var(--red); border-color: var(--red); }
+  .btn.danger:hover { background: #f8717122; }
+  .btn:disabled { opacity: .35; cursor: not-allowed; }
+  .btn.toggle-on { background: var(--accent); color: #000; border-color: transparent; font-weight: 600; }
+  .btn.toggle-off { background: var(--red)22; color: var(--red); border-color: var(--red); }
+
+  .card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 14px; margin-bottom: 12px; }
+  input[type=number], input[type=text] { background: var(--bg3); border: 1px solid var(--border2); border-radius: 6px; padding: 4px 8px; font-size: 12px; color: var(--text); font-family: inherit; }
+  input[type=number]:focus, input[type=text]:focus { outline: 1px solid var(--accent); }
+  input[type=range] { accent-color: var(--accent); width: 100%; }
+  select { background: var(--bg3); border: 1px solid var(--border2); border-radius: 6px; padding: 4px 8px; font-size: 12px; color: var(--text); font-family: inherit; }
+
+  .tag { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 10px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: .3px; }
+  .tag.general  { background: #1e3a5f; color: var(--blue); }
+  .tag.sponsor  { background: #2e1f5e; color: var(--purple); }
+  .tag.mlh      { background: #14532d; color: var(--accent); }
+  .tag.fintech  { background: #451a03; color: var(--amber); }
+
+  .metrics { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 14px; }
+  .met { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; text-align: center; }
+  .met .v { font-size: 22px; font-weight: 600; font-family: 'IBM Plex Mono', monospace; color: var(--accent); }
+  .met .l { font-size: 10px; color: var(--text2); margin-top: 3px; text-transform: uppercase; letter-spacing: .5px; }
+
+  .nav { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; border-bottom: 1px solid var(--border); padding-bottom: 14px; }
+  .nav-steps { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
+  .nav-step { padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 500; color: var(--text3); border: 1px solid transparent; cursor: pointer; }
+  .nav-step.done { color: var(--text2); cursor: pointer; }
+  .nav-step.done:hover { background: var(--bg3); }
+  .nav-step.active { background: var(--bg3); border-color: var(--border2); color: var(--text); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+
+  .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .room-box { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px; }
+  .room-header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+  .room-color-dot { width: 12px; height: 12px; border-radius: 3px; flex-shrink: 0; }
+
+  .proj-grid { overflow-x: auto; }
+  .proj-table { border-collapse: separate; border-spacing: 3px; }
+  .seat { width: 42px; height: 26px; border: 1px solid var(--border2); border-radius: 4px; font-size: 9px; font-family: 'IBM Plex Mono', monospace; text-align: center; vertical-align: middle; cursor: default; position: relative; background: var(--bg3); color: var(--text2); transition: background .15s; }
+  .seat.occupied { color: var(--text); }
+  .seat.judging { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent); background: #14532d55 !important; }
+  .pulse-dot { display: inline-block; width: 5px; height: 5px; background: var(--accent); border-radius: 50%; animation: pulse 1s infinite; margin-left: 2px; vertical-align: middle; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.2} }
+
+  /* Aisle gap between sub-sections */
+  .aisle-gap td { padding-left: 10px; }
+
+  .judge-row { display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 8px; margin-bottom: 5px; background: var(--bg3); border: 1px solid var(--border); }
+  .judge-bar-wrap { flex: 1; height: 5px; background: var(--border2); border-radius: 3px; overflow: hidden; }
+  .judge-bar { height: 5px; border-radius: 3px; background: var(--accent); transition: width .4s; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .dot.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .dot.idle   { background: var(--text3); }
+
+  .algo-list { list-style: none; }
+  .algo-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--bg3); border: 1px solid var(--border2); border-radius: var(--radius); margin-bottom: 7px; cursor: grab; user-select: none; transition: border-color .12s, box-shadow .12s; }
+  .algo-item:active { cursor: grabbing; }
+  .algo-item.drag-over { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .algo-num { width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #000; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .algo-desc { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--border); margin-bottom: 14px; }
+  .tab { padding: 6px 14px; font-size: 12px; cursor: pointer; color: var(--text2); border-bottom: 2px solid transparent; transition: color .12s; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--text); border-color: var(--accent); }
+
+  .log-box { height: 150px; overflow-y: auto; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; }
+  .log-entry { margin-bottom: 3px; color: var(--text2); line-height: 1.5; }
+  .log-entry .t { color: var(--text3); }
+  .log-entry .j { color: var(--blue); }
+  .log-entry .p { color: var(--accent); }
+  .log-entry .cross { color: var(--amber); }
+  .log-entry .blocked { color: var(--red); }
+
+  .progress-wrap { background: var(--bg3); border-radius: 4px; height: 6px; overflow: hidden; margin-bottom: 14px; border: 1px solid var(--border); }
+  .progress-bar { height: 6px; background: var(--accent); border-radius: 4px; transition: width .3s; }
+
+  .result-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  .result-table th { text-align: left; padding: 6px 10px; border-bottom: 1px solid var(--border); color: var(--text2); font-size: 10px; text-transform: uppercase; letter-spacing: .5px; font-weight: 500; }
+  .result-table td { padding: 6px 10px; border-bottom: 1px solid var(--border); }
+  .result-table tr:hover td { background: var(--bg3); }
+  .result-table td:last-child { font-family: 'IBM Plex Mono', monospace; color: var(--accent); font-weight: 600; }
+
+  .speed-wrap { display: flex; align-items: center; gap: 12px; }
+  .done-banner { background: #14532d33; border: 1px solid var(--accent); border-radius: var(--radius-lg); padding: 12px 16px; margin-top: 12px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .score-bar { height: 4px; border-radius: 2px; background: var(--accent); display: inline-block; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+  /* Setup config inputs */
+  .cfg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .cfg-item { background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); padding: 10px 12px; }
+  .cfg-item label { display: block; font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 6px; }
+  .cfg-item input { width: 100%; }
+
+  /* Room crossing toggle */
+  .toggle-wrap { display: flex; align-items: center; gap: 10px; padding: 10px 14px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 8px; }
+  .toggle-label { flex: 1; }
+  .toggle-label strong { display: block; font-size: 12px; }
+  .toggle-label span { font-size: 11px; color: var(--text2); }
+
+  /* Room section editor */
+  .section-row { display: flex; gap: 6px; align-items: center; margin-bottom: 6px; padding: 8px; background: var(--bg3); border-radius: 6px; border: 1px solid var(--border); }
+  .section-label { font-size: 11px; color: var(--text2); min-width: 55px; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+// ─────────────────────────────────────────────
+//  DATA GENERATION
+// ─────────────────────────────────────────────
+const WORDS1 = ["Nexus","Pixel","Forge","Spark","Drift","Orbit","Patch","Bloom","Comet","Flint","Prism","Swarm","Vault","Laser","Echo","Storm","Glyph","Helix","Crest","Pulse","Cipher","Flux","Nova","Relay","Apex","Lynx","Cobalt","Zephyr","Quark","Mosaic"];
+const WORDS2 = ["AI","Hub","Bot","App","Kit","Lab","Net","Pad","Pod","Pro","Tag","Map","Flow","Sync","Link","Base","Core","Edge","Node","Wave","Scan","Track","Watch","Dash","Cast","Forge","Shield","Lens","Stack","Grid"];
+const TRACKS = ["general","general","general","sponsor","mlh","fintech"];
+const ROOM_COLORS = ["#60a5fa","#4ade80","#fbbf24","#f472b6","#a78bfa","#fb923c","#22d3ee","#e879f9"];
+const ROOM_NAMES  = ["Room A","Room B","Room C","Room D","Room E","Room F","Room G","Room H"];
+
+function randName(used) {
+  let n, tries = 0;
+  do { n = WORDS1[Math.floor(Math.random()*WORDS1.length)] + WORDS2[Math.floor(Math.random()*WORDS2.length)]; tries++; }
+  while (used.has(n) && tries < 200);
+  used.add(n); return n;
+}
+
+// ─────────────────────────────────────────────
+//  STATE
+// ─────────────────────────────────────────────
+const S = {
+  screen: "setup",
+  projects: [], judges: [], rooms: [],
+  algo: ["proximity","viewcount","track","random"],
+  // Configurable params
+  numProjects: 100,
+  numJudges: 10,
+  minVisits: 3,       // target minimum visits per project
+  allowCrossRoom: true, // judges can switch rooms
+  speed: 80,          // ms per tick (lower = faster)
+  simRunning: false, simDone: false,
+  tick: 0, _timer: null,
+  log: [],
+  judgeState: {},
+  projectState: {},
+  results: [],
+};
+
+function initData() {
+  const used = new Set();
+  S.projects = Array.from({length: S.numProjects}, (_,i) => ({
+    id: i+1, name: randName(used),
+    track: TRACKS[Math.floor(Math.random()*TRACKS.length)],
+  }));
+  S.judges = Array.from({length: S.numJudges}, (_,i) => ({ id:i+1, name:`Judge ${i+1}` }));
+
+  // Auto-distribute rooms based on project count
+  const baseRooms = S.rooms.length > 0 ? S.rooms : null;
+  if (!baseRooms) {
+    const nRooms = Math.min(Math.ceil(S.numProjects / 34), ROOM_NAMES.length);
+    S.rooms = [];
+    let cursor = 1;
+    for (let i = 0; i < nRooms; i++) {
+      const share = Math.ceil((S.numProjects - cursor + 1) / (nRooms - i));
+      const end = Math.min(cursor + share - 1, S.numProjects);
+      const cols = Math.ceil(Math.sqrt(end - cursor + 1));
+      const rows = Math.ceil((end - cursor + 1) / cols);
+      S.rooms.push({
+        id: i+1, name: ROOM_NAMES[i], color: ROOM_COLORS[i],
+        projectIds: range(cursor, end),
+        rows, cols,
+        sections: [] // [{label, cols, gap}] — advanced layout
+      });
+      cursor = end + 1;
+    }
+  } else {
+    // Re-distribute existing rooms if project count changed
+    S.rooms.forEach(r => { r.projectIds = []; r.sections = r.sections || []; });
+    let cursor = 1;
+    S.rooms.forEach((r, i) => {
+      const share = Math.ceil((S.numProjects - cursor + 1) / (S.rooms.length - i));
+      const end = Math.min(cursor + share - 1, S.numProjects);
+      r.projectIds = range(cursor, end);
+      cursor = end + 1;
+    });
+  }
+}
+
+function range(a,b){ return a>b?[]:Array.from({length:b-a+1},(_,i)=>a+i); }
+
+// ─────────────────────────────────────────────
+//  RENDER ROUTER
+// ─────────────────────────────────────────────
+function render() {
+  const app = document.getElementById("app");
+  const screens = { setup: renderSetup, rooms: renderRooms, algo: renderAlgo, sim: renderSim, results: renderResults };
+  app.innerHTML = `
+    ${renderNav()}
+    <div id="screen-wrap">${(screens[S.screen]||renderSetup)()}</div>
+  `;
+  attachHandlers();
+}
+
+function renderNav() {
+  const steps = [
+    { id:"setup",   label:"1 · Overview" },
+    { id:"rooms",   label:"2 · Rooms" },
+    { id:"algo",    label:"3 · Algorithm" },
+    { id:"sim",     label:"4 · Simulate" },
+    { id:"results", label:"5 · Results" },
+  ];
+  const order = steps.map(s=>s.id);
+  const cur = order.indexOf(S.screen);
+  return `<div class="nav">
+    <div style="font-size:14px;font-weight:600;color:var(--accent);font-family:'IBM Plex Mono',monospace;white-space:nowrap">⬡ HackSim</div>
+    <div class="nav-steps">
+      ${steps.map((s,i)=>`
+        <div class="nav-step ${s.id===S.screen?'active':i<cur?'done':''}"
+          onclick="${i<cur?`go('${s.id}')`:'void 0'}">${s.label}</div>
+      `).join("")}
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN 1 — SETUP
+// ─────────────────────────────────────────────
+function renderSetup() {
+  const trackCounts = {};
+  S.projects.forEach(p=>{ trackCounts[p.track]=(trackCounts[p.track]||0)+1; });
+  const show = Math.min(15, S.projects.length);
+  const remaining = S.projects.length - show;
+
+  return `
+  <h2>Simulation configuration</h2>
+
+  <div class="card">
+    <h3>Adjust parameters</h3>
+    <div class="cfg-grid">
+      <div class="cfg-item">
+        <label>Number of projects</label>
+        <input type="number" id="cfg-projects" value="${S.numProjects}" min="4" max="500" style="width:100%"
+          onchange="cfgChange()"/>
+      </div>
+      <div class="cfg-item">
+        <label>Number of judges</label>
+        <input type="number" id="cfg-judges" value="${S.numJudges}" min="1" max="50" style="width:100%"
+          onchange="cfgChange()"/>
+      </div>
+      <div class="cfg-item">
+        <label>Min visits per project</label>
+        <input type="number" id="cfg-minvisits" value="${S.minVisits}" min="1" max="10" style="width:100%"
+          onchange="cfgChange()"/>
+        <div style="font-size:10px;color:var(--text3);margin-top:4px">Target 3–5 for meaningful scoring</div>
+      </div>
+    </div>
+    <button class="btn primary sm" onclick="applyConfig()">↺ Regenerate with new settings</button>
+  </div>
+
+  <!-- Cross-room toggle -->
+  <div class="toggle-wrap">
+    <div class="toggle-label">
+      <strong>Judges can cross rooms</strong>
+      <span>When OFF, each judge stays confined to their starting room</span>
+    </div>
+    <button class="btn sm ${S.allowCrossRoom?'toggle-on':'toggle-off'}"
+      onclick="S.allowCrossRoom=!S.allowCrossRoom;render()">
+      ${S.allowCrossRoom ? '✓ Enabled' : '✗ Confined'}
+    </button>
+  </div>
+
+  <div class="metrics">
+    <div class="met"><div class="v">${S.numProjects}</div><div class="l">Projects</div></div>
+    <div class="met"><div class="v">${S.numJudges}</div><div class="l">Judges</div></div>
+    <div class="met"><div class="v">${S.rooms.length}</div><div class="l">Rooms</div></div>
+    <div class="met"><div class="v">${S.minVisits}–${S.minVisits+2}</div><div class="l">Target visits</div></div>
+  </div>
+
+  <div class="card">
+    <h3>Projects — sample</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:6px;margin-bottom:8px">
+      ${S.projects.slice(0,show).map(p=>`
+        <div style="border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--bg3)">
+          <div style="font-size:12px;font-weight:500;margin-bottom:3px">${p.name}</div>
+          <span class="tag ${p.track}">${p.track}</span>
+        </div>`).join("")}
+      ${remaining>0?`<div style="border:1px solid var(--border);border-radius:7px;padding:6px 8px;background:var(--bg3);display:flex;align-items:center;justify-content:center;color:var(--text2);font-size:11px">+${remaining} more</div>`:""}
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">
+      ${Object.entries(trackCounts).map(([t,c])=>`<span class="tag ${t}">${t}: ${c}</span>`).join("")}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Judges</h3>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      ${S.judges.map(j=>`
+        <div style="padding:5px 11px;border:1px solid var(--border);border-radius:6px;font-size:12px;background:var(--bg3);">${j.name}</div>
+      `).join("")}
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Scoring rubric</h3>
+    <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:8px">
+      ${["Execution","Design","Presentation","Innovation"].map(c=>`
+        <div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center">
+          <div style="font-size:12px;font-weight:500">${c}</div>
+          <div style="color:var(--text2);font-size:10px;margin-top:2px">scored 1–5</div>
+        </div>`).join("")}
+    </div>
+    <div style="font-size:11px;color:var(--text2)">→ Scores normalized per judge at end to reduce individual bias</div>
+  </div>
+
+  <div class="row">
+    <button class="btn primary" onclick="go('rooms')">Configure rooms →</button>
+  </div>`;
+}
+
+function cfgChange() {
+  // just read; apply on button click
+}
+
+function applyConfig() {
+  const np = +document.getElementById('cfg-projects').value;
+  const nj = +document.getElementById('cfg-judges').value;
+  const mv = +document.getElementById('cfg-minvisits').value;
+  if (np >= 4 && np <= 500) S.numProjects = np;
+  if (nj >= 1 && nj <= 50) S.numJudges = nj;
+  if (mv >= 1 && mv <= 10) S.minVisits = mv;
+  S.rooms = []; // force room reset
+  initData();
+  render();
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN 2 — ROOMS
+// ─────────────────────────────────────────────
+function renderRooms() {
+  const allAssigned = new Set(S.rooms.flatMap(r=>r.projectIds));
+  const unassigned = S.projects.filter(p=>!allAssigned.has(p.id));
+  return `
+  <div class="row" style="margin-bottom:12px">
+    <h2 style="flex:1;margin:0">Room configuration</h2>
+    <button class="btn sm" onclick="addRoom()">+ Add room</button>
+  </div>
+  <div class="room-grid" id="rooms-container">
+    ${S.rooms.map(r=>renderRoomCard(r)).join("")}
+  </div>
+  ${unassigned.length ? `
+  <div class="card" style="border-color:var(--red);margin-top:4px">
+    <div style="color:var(--red);font-weight:500;font-size:12px">⚠ ${unassigned.length} unassigned projects</div>
+    <div style="font-size:11px;color:var(--text2);margin-top:3px">Adjust ranges so all ${S.numProjects} projects are covered before continuing</div>
+  </div>` : `
+  <div style="font-size:11px;color:var(--accent);margin-bottom:12px">✓ All ${S.numProjects} projects assigned</div>`}
+  <div class="row" style="margin-top:4px">
+    <button class="btn" onclick="go('setup')">← Back</button>
+    <button class="btn primary" onclick="go('algo')">Algorithm priority →</button>
+  </div>`;
+}
+
+function renderRoomCard(r) {
+  const first = r.projectIds[0] || 1;
+  const last  = r.projectIds[r.projectIds.length-1] || 1;
+  const sections = r.sections || [];
+  return `
+  <div class="room-box">
+    <div class="room-header">
+      <div class="room-color-dot" style="background:${r.color}"></div>
+      <input type="text" value="${r.name}" style="width:90px;background:transparent;border:none;font-size:13px;font-weight:500;color:var(--text);font-family:inherit;padding:0"
+        onchange="renameRoom(${r.id},this.value)"/>
+      <span style="margin-left:auto;font-size:10px;color:var(--text2)">${r.projectIds.length} projects</span>
+      ${S.rooms.length>1 ? `<button class="btn sm danger" onclick="removeRoom(${r.id})">✕</button>` : ""}
+    </div>
+
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text2)">Projects</span>
+      <input type="number" id="r${r.id}-from" value="${first}" min="1" max="${S.numProjects}" style="width:52px" onchange="updateRoomRange(${r.id})"/>
+      <span style="font-size:11px;color:var(--text2)">to</span>
+      <input type="number" id="r${r.id}-to" value="${last}" min="1" max="${S.numProjects}" style="width:52px" onchange="updateRoomRange(${r.id})"/>
+    </div>
+
+    <div style="font-size:10px;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px">Grid layout</div>
+    ${sections.length === 0 ? `
+    <!-- Simple grid mode -->
+    <div class="row" style="gap:6px;margin-bottom:8px;flex-wrap:wrap">
+      <span style="font-size:11px;color:var(--text2)">Rows</span>
+      <input type="number" id="r${r.id}-rows" value="${r.rows}" min="1" max="20" style="width:44px" onchange="updateLayout(${r.id})"/>
+      <span style="font-size:11px;color:var(--text2)">Cols</span>
+      <input type="number" id="r${r.id}-cols" value="${r.cols}" min="1" max="30" style="width:44px" onchange="updateLayout(${r.id})"/>
+      <button class="btn sm" onclick="addSection(${r.id})" title="Switch to advanced section layout">+ Add sides/sections</button>
+    </div>` : `
+    <!-- Advanced sections mode -->
+    <div id="sections-${r.id}">
+      ${sections.map((sec,si)=>`
+      <div class="section-row">
+        <span class="section-label">Side ${si+1}</span>
+        <input type="text" value="${sec.label||'Side '+(si+1)}" style="width:70px" onchange="updateSection(${r.id},${si},'label',this.value)" placeholder="Label"/>
+        <span style="font-size:11px;color:var(--text2)">Cols</span>
+        <input type="number" value="${sec.cols||4}" min="1" max="20" style="width:44px" onchange="updateSection(${r.id},${si},'cols',+this.value)"/>
+        <span style="font-size:11px;color:var(--text2)">Gap</span>
+        <input type="number" value="${sec.gap||0}" min="0" max="30" style="width:40px" title="px gap after this section (aisle width)" onchange="updateSection(${r.id},${si},'gap',+this.value)"/>
+        <button class="btn sm danger" onclick="removeSection(${r.id},${si})">✕</button>
+      </div>`).join("")}
+    </div>
+    <div class="row" style="gap:6px;margin-top:6px;margin-bottom:8px">
+      <button class="btn sm" onclick="addSection(${r.id})">+ Add side</button>
+      <button class="btn sm" onclick="clearSections(${r.id})">Simple grid</button>
+      <span style="font-size:10px;color:var(--text3)">Gap = aisle space (px) after each side</span>
+    </div>`}
+
+    <div class="proj-grid">
+      ${renderRoomGrid(r)}
+    </div>
+  </div>`;
+}
+
+function renderRoomGrid(r) {
+  const { rows, cols, projectIds, color, sections } = r;
+  const hasSections = sections && sections.length > 0;
+
+  if (hasSections) {
+    // Advanced: lay out by sections (each section = a column group)
+    // Each section fills up rows vertically before moving to next section
+    let html = `<table class="proj-table"><tr>`;
+    let pidIdx = 0;
+    sections.forEach((sec, si) => {
+      const secCols = sec.cols || 4;
+      const secRows = Math.ceil(projectIds.length / sections.reduce((a,s)=>a+(s.cols||4),0)) || 3;
+      // Actually, distribute projects equally across sections
+      const secPids = [];
+      for (let c = 0; c < secCols; c++) {
+        for (let row = 0; row < (rows||4); row++) {
+          secPids.push(projectIds[pidIdx++]);
+        }
+      }
+      // render as a sub-table inside the cell
+      let subHtml = '';
+      for (let row = 0; row < (r.rows||4); row++) {
+        subHtml += '<tr>';
+        for (let c = 0; c < secCols; c++) {
+          const lIdx = c * (r.rows||4) + row;
+          const pid = secPids[lIdx];
+          if (pid != null) {
+            const p = S.projects.find(x=>x.id===pid);
+            const ps = S.projectState[pid];
+            const judging = ps && ps.beingJudged;
+            subHtml += `<td><div class="seat occupied${judging?" judging":""}" style="background:${color}18;border-color:${color}44" title="${p?p.name:pid}">${pid}${judging?`<span class="pulse-dot"></span>`:""}</div></td>`;
+          } else if (pid === undefined && lIdx < secPids.length) {
+            // skip, no project
+          } else {
+            subHtml += `<td><div class="seat" style="opacity:.3">·</div></td>`;
+          }
+        }
+        subHtml += '</tr>';
+      }
+      html += `<td style="vertical-align:top;padding-right:${sec.gap||0}px">
+        <div style="font-size:9px;color:var(--text3);margin-bottom:3px;text-align:center">${sec.label||'Side '+(si+1)}</div>
+        <table class="proj-table">${subHtml}</table>
+      </td>`;
+    });
+    html += `</tr></table>`;
+    return html;
+  }
+
+  // Simple grid mode
+  let html = `<table class="proj-table">`;
+  for (let row = 0; row < rows; row++) {
+    html += "<tr>";
+    for (let col = 0; col < cols; col++) {
+      const idx = row * cols + col;
+      const pid = projectIds[idx];
+      if (pid != null) {
+        const p = S.projects.find(x=>x.id===pid);
+        const ps = S.projectState[pid];
+        const judging = ps && ps.beingJudged;
+        html += `<td><div class="seat occupied${judging?" judging":""}" style="background:${color}18;border-color:${color}44" title="${p?p.name:pid}">${pid}${judging?`<span class="pulse-dot"></span>`:""}</div></td>`;
+      } else {
+        html += `<td><div class="seat" style="opacity:.3">·</div></td>`;
+      }
+    }
+    html += "</tr>";
+  }
+  html += "</table>";
+  return html;
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN 3 — ALGORITHM
+// ─────────────────────────────────────────────
+const ALGO_DESCS = {
+  proximity:  "Assign judges to projects in their current room first — minimizes walking & room crosses",
+  viewcount:  "Prioritize projects with fewest judge visits — ensures every project gets seen",
+  track:      "Rotate judge assignments across tracks — spreads expertise coverage",
+  random:     "Pure random assignment — useful as a baseline to compare against other strategies"
+};
+
+function renderAlgo() {
+  return `
+  <h2>Algorithm priority</h2>
+  <p style="font-size:12px;color:var(--text2);margin-bottom:14px">
+    Drag rows (or use ↑↓) to reorder. Factor #1 is weighted most heavily when the simulator picks the next project for each judge.
+  </p>
+  <ul class="algo-list" id="algo-list">
+    ${S.algo.map((a,i)=>`
+    <li class="algo-item" draggable="true" data-algo="${a}" data-idx="${i}">
+      <div class="algo-num">${i+1}</div>
+      <div style="flex:1">
+        <div style="font-weight:500;font-size:13px">${a.charAt(0).toUpperCase()+a.slice(1)}</div>
+        <div class="algo-desc">${ALGO_DESCS[a]}</div>
+      </div>
+      <div class="row" style="gap:4px">
+        <button class="btn sm" onclick="moveAlgo(${i},-1)">↑</button>
+        <button class="btn sm" onclick="moveAlgo(${i},1)">↓</button>
+      </div>
+    </li>`).join("")}
+  </ul>
+
+  <div class="card">
+    <h3>Simulation speed</h3>
+    <div class="speed-wrap">
+      <span style="font-size:11px;color:var(--text2)">Slower</span>
+      <input type="range" min="5" max="600" value="${S.speed}" id="speed-slider"
+        oninput="S.speed=+this.value;document.getElementById('speed-val').textContent=S.speed<10?'Turbo ('+S.speed+'ms)':S.speed+'ms/tick';if(S.simRunning){stopSim();S.simRunning=true;S._timer=setInterval(()=>{tick();render();if(S.simDone)stopSim();},S.speed);}">
+      <span style="font-size:11px;color:var(--text2)">Faster</span>
+      <span id="speed-val" style="font-size:11px;color:var(--accent);min-width:90px;font-family:'IBM Plex Mono',monospace">${S.speed}ms/tick</span>
+    </div>
+    <div style="font-size:11px;color:var(--text2);margin-top:6px">Range: 5ms (turbo) → 600ms (slow-motion). Each tick = 1 simulated minute.</div>
+  </div>
+
+  <!-- Cross-room toggle (also here for convenience) -->
+  <div class="toggle-wrap">
+    <div class="toggle-label">
+      <strong>Judges can cross rooms</strong>
+      <span>When OFF, judges are confined to their starting room — useful for proximity-only research</span>
+    </div>
+    <button class="btn sm ${S.allowCrossRoom?'toggle-on':'toggle-off'}"
+      onclick="S.allowCrossRoom=!S.allowCrossRoom;render()">
+      ${S.allowCrossRoom ? '✓ Cross-room enabled' : '✗ Room-confined'}
+    </button>
+  </div>
+
+  <div class="row" style="margin-top:4px">
+    <button class="btn" onclick="go('rooms')">← Back</button>
+    <button class="btn primary" onclick="startSim()">Start simulation →</button>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN 4 — SIMULATION
+// ─────────────────────────────────────────────
+function renderSim() {
+  const totalViews  = Object.values(S.projectState).reduce((a,p)=>a+p.viewCount,0);
+  const activeCount = Object.values(S.judgeState).filter(j=>j.projectId!=null).length;
+  // "judged" = has minVisits scores
+  const totalJudged = Object.values(S.projectState).filter(p=>p.scores.length>=S.minVisits).length;
+  const pct = Math.round(totalJudged/S.numProjects*100);
+
+  return `
+  <div class="row" style="margin-bottom:12px">
+    <h2 style="flex:1;margin:0">Live simulation</h2>
+    <div class="row" style="gap:6px">
+      ${!S.simDone ? `
+      <button class="btn sm" onclick="stepSim()">Step</button>
+      <button class="btn sm ${S.simRunning?'danger':'primary'}" onclick="toggleSim()">${S.simRunning?"⏸ Pause":"▶ Run"}</button>`
+      : `<button class="btn primary sm" onclick="go('results')">View results →</button>`}
+      <button class="btn sm" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap">
+    <span style="font-size:11px;color:var(--text2)">Speed:</span>
+    <input type="range" min="5" max="600" value="${S.speed}" style="width:120px"
+      oninput="S.speed=+this.value;document.getElementById('live-speed-val').textContent=S.speed+'ms';if(S.simRunning){stopSim();S.simRunning=true;S._timer=setInterval(()=>{tick();render();if(S.simDone)stopSim();},S.speed);}">
+    <span id="live-speed-val" style="font-size:11px;color:var(--accent);font-family:'IBM Plex Mono',monospace;min-width:50px">${S.speed}ms</span>
+    <span style="font-size:11px;color:${S.allowCrossRoom?'var(--accent)':'var(--red)'};margin-left:6px">
+      ${S.allowCrossRoom?'🔀 Cross-room ON':'🔒 Room-confined'}
+    </span>
+    <span style="font-size:11px;color:var(--text2)">· Target visits: ≥${S.minVisits}</span>
+  </div>
+
+  <div class="metrics">
+    <div class="met"><div class="v">${totalJudged}</div><div class="l">Projects ≥${S.minVisits} visits</div></div>
+    <div class="met"><div class="v">${totalViews}</div><div class="l">Total visits</div></div>
+    <div class="met"><div class="v">${activeCount}</div><div class="l">Judges active</div></div>
+    <div class="met"><div class="v" style="font-size:16px">T+${S.tick}</div><div class="l">Elapsed ticks</div></div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-bar" style="width:${pct}%"></div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="tab-rooms" onclick="switchTab(this,'tab-rooms')">Rooms</div>
+    <div class="tab" data-tab="tab-judges" onclick="switchTab(this,'tab-judges')">Judges</div>
+    <div class="tab" data-tab="tab-log" onclick="switchTab(this,'tab-log')">Event log</div>
+  </div>
+
+  <div id="tab-rooms" class="tab-panel">
+    <div class="room-grid">
+      ${S.rooms.map(r=>{
+        const active = r.projectIds.filter(id=>S.projectState[id]&&S.projectState[id].beingJudged).length;
+        const done   = r.projectIds.filter(id=>S.projectState[id]&&S.projectState[id].scores.length>=S.minVisits).length;
+        return `<div class="room-box">
+          <div class="room-header">
+            <div class="room-color-dot" style="background:${r.color}"></div>
+            <strong style="font-size:12px">${r.name}</strong>
+            <span style="margin-left:auto;font-size:10px;color:var(--text2)">${active} judging · ${done}/${r.projectIds.length} done</span>
+          </div>
+          ${renderRoomGrid(r)}
+        </div>`;
+      }).join("")}
+    </div>
+  </div>
+
+  <div id="tab-judges" class="tab-panel" style="display:none">
+    ${S.judges.map(j=>{
+      const js = S.judgeState[j.id]||{};
+      const judgedCount = Object.values(S.projectState).filter(p=>p.judgedBy.includes(j.id)).length;
+      const cur  = js.projectId ? S.projects.find(p=>p.id===js.projectId) : null;
+      const room = js.roomId ? S.rooms.find(r=>r.id===js.roomId) : null;
+      const pct2 = Math.round(judgedCount/S.numProjects*100);
+      return `<div class="judge-row">
+        <div class="dot ${js.projectId?'active':'idle'}"></div>
+        <div style="width:62px;font-weight:500;font-size:12px">${j.name}</div>
+        <div style="flex:1">
+          <div style="font-size:10px;color:var(--text2);margin-bottom:4px">
+            ${cur ? `Judging <strong style="color:var(--accent)">${cur.name}</strong> in ${room?room.name:"?"}` : judgedCount>=S.numProjects?"All done":"Idle"}
+          </div>
+          <div class="judge-bar-wrap"><div class="judge-bar" style="width:${pct2}%"></div></div>
+        </div>
+        <div style="font-size:10px;color:var(--text2);min-width:50px;text-align:right;font-family:'IBM Plex Mono',monospace">${judgedCount}/${S.numProjects}</div>
+      </div>`;
+    }).join("")}
+  </div>
+
+  <div id="tab-log" class="tab-panel log-box" style="display:none">
+    ${S.log.length===0 ? `<span style="color:var(--text3)">No events yet — press Run</span>` :
+      S.log.slice().reverse().slice(0,80).map(l=>`
+      <div class="log-entry">
+        <span class="t">[T${String(l.t).padStart(3,'0')}]</span>
+        <span class="j"> ${l.judge}</span>
+        ${l.blocked ? `<span class="blocked"> ✗ confined, stayed in ${l.roomName} →</span>` :
+          l.crossed  ? `<span class="cross"> ⟳ crossed rooms →</span>` : ` → `}
+        <span class="p">${l.project}</span>
+        <span> ${l.action}</span>
+      </div>`).join("")}
+  </div>
+
+  ${S.simDone ? `
+  <div class="done-banner">
+    <div>
+      <div style="font-weight:600;color:var(--accent)">✓ Simulation complete</div>
+      <div style="font-size:11px;color:var(--text2);margin-top:2px">All ${S.numProjects} projects received ≥${S.minVisits} visits in ${S.tick} ticks</div>
+    </div>
+    <button class="btn primary" onclick="go('results')">View results →</button>
+  </div>` : ""}`;
+}
+
+// ─────────────────────────────────────────────
+//  SCREEN 5 — RESULTS
+// ─────────────────────────────────────────────
+function renderResults() {
+  if (!S.results.length) computeResults();
+  const top = S.results.slice(0,25);
+  const allViews = Object.values(S.projectState).map(p=>p.viewCount);
+  const avgViews = (allViews.reduce((a,b)=>a+b,0)/allViews.length).toFixed(1);
+  const crossRooms = S.log.filter(l=>l.crossed).length;
+  const blocked = S.log.filter(l=>l.blocked).length;
+  const minViews = Math.min(...allViews);
+  const maxViews = Math.max(...allViews);
+
+  return `
+  <div class="row" style="margin-bottom:12px">
+    <h2 style="flex:1;margin:0">Results</h2>
+    <div class="row" style="gap:6px">
+      <button class="btn sm" onclick="go('sim')">← Back to sim</button>
+      <button class="btn sm primary" onclick="resetAll()">↺ Reset</button>
+    </div>
+  </div>
+
+  <div class="metrics">
+    <div class="met"><div class="v">${S.tick}</div><div class="l">Total ticks</div></div>
+    <div class="met"><div class="v">${avgViews}</div><div class="l">Avg visits</div></div>
+    <div class="met"><div class="v">${crossRooms}</div><div class="l">Room crossings</div></div>
+    <div class="met"><div class="v">${minViews}–${maxViews}</div><div class="l">Visit range</div></div>
+  </div>
+  ${blocked>0?`<div style="font-size:11px;color:var(--red);margin-bottom:10px">🔒 ${blocked} cross-room attempts blocked (room-confined mode was ON for some judges)</div>`:""}
+
+  <div class="card">
+    <h3>Top 25 projects — normalized scores</h3>
+    <div style="overflow-x:auto">
+    <table class="result-table">
+      <thead><tr><th>#</th><th>Project</th><th>Track</th><th>Room</th><th>Visits</th><th>Raw avg</th><th>Norm score</th></tr></thead>
+      <tbody>
+        ${top.map((r,i)=>{
+          const room = S.rooms.find(rm=>rm.projectIds.includes(r.id));
+          const medals = ["🥇","🥈","🥉"];
+          return `<tr>
+            <td style="color:var(--text2);font-family:'IBM Plex Mono',monospace">${i<3?medals[i]:i+1}</td>
+            <td style="font-weight:500">${r.name}</td>
+            <td><span class="tag ${r.track}">${r.track}</span></td>
+            <td>
+              <span style="display:inline-flex;align-items:center;gap:5px">
+                <span style="width:8px;height:8px;border-radius:2px;background:${room?room.color:'#555'};display:inline-block"></span>
+                ${room?room.name:"?"}
+              </span>
+            </td>
+            <td style="color:var(--text2);font-family:'IBM Plex Mono',monospace">${r.views}</td>
+            <td style="color:var(--text2);font-family:'IBM Plex Mono',monospace">${r.raw.toFixed(2)}</td>
+            <td><strong>${r.norm.toFixed(3)}</strong></td>
+          </tr>`;
+        }).join("")}
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h3>Room coverage breakdown</h3>
+    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px;margin-bottom:10px">
+      ${S.rooms.map(r=>{
+        const done  = r.projectIds.filter(id=>S.projectState[id]&&S.projectState[id].scores.length>=S.minVisits).length;
+        const views = r.projectIds.reduce((a,id)=>a+(S.projectState[id]?S.projectState[id].viewCount:0),0);
+        const pct   = r.projectIds.length ? Math.round(done/r.projectIds.length*100) : 0;
+        return `<div style="background:var(--bg3);border:1px solid var(--border);border-radius:8px;padding:10px">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px">
+            <div style="width:10px;height:10px;border-radius:2px;background:${r.color}"></div>
+            <strong style="font-size:12px">${r.name}</strong>
+          </div>
+          <div style="font-size:11px;color:var(--text2);margin-bottom:4px">Coverage: <strong style="color:var(--text)">${pct}%</strong></div>
+          <div style="background:var(--border);border-radius:3px;height:4px;overflow:hidden;margin-bottom:6px">
+            <div style="height:4px;background:${r.color};width:${pct}%;border-radius:3px"></div>
+          </div>
+          <div style="font-size:11px;color:var(--text2)">Total visits: <strong style="color:var(--text)">${views}</strong></div>
+        </div>`;
+      }).join("")}
+    </div>
+    <div style="font-size:11px;color:var(--text2)">
+      Algorithm: ${S.algo.map((a,i)=>`<strong style="color:var(--text)">${i+1}. ${a}</strong>`).join(" → ")} ·
+      Cross-room: <strong style="color:${S.allowCrossRoom?'var(--accent)':'var(--red)'}">${S.allowCrossRoom?'Enabled':'Confined'}</strong>
+    </div>
+  </div>`;
+}
+
+// ─────────────────────────────────────────────
+//  SIMULATION ENGINE
+// ─────────────────────────────────────────────
+function initSimState() {
+  S.projectState = {};
+  S.judgeState = {};
+  S.log = [];
+  S.tick = 0;
+  S.simDone = false;
+  S.simRunning = false;
+  S.results = [];
+  S.projects.forEach(p => {
+    S.projectState[p.id] = { scores:[], viewCount:0, beingJudged:false, judgedBy:[] };
+  });
+  // Assign each judge to a room based on distribution
+  S.judges.forEach((j, idx) => {
+    const r = S.rooms[idx % S.rooms.length];
+    S.judgeState[j.id] = { projectId:null, ticksLeft:0, roomId:r.id };
+  });
+}
+
+function pickNext(judgeId) {
+  const js = S.judgeState[judgeId];
+
+  // Filter candidates: not being judged, not already judged by this judge
+  let pool = S.projects.filter(p => {
+    const ps = S.projectState[p.id];
+    if (!ps) return false;
+    if (ps.beingJudged) return false;
+    if (ps.judgedBy.includes(judgeId)) return false;
+    // If room-confined: only projects in judge's current room
+    if (!S.allowCrossRoom) {
+      const pRoom = S.rooms.find(r=>r.projectIds.includes(p.id));
+      if (!pRoom || pRoom.id !== js.roomId) return false;
+    }
+    return true;
+  });
+
+  if (!pool.length) {
+    // If confined and no projects left in room, allow re-judging (additional visits)
+    if (!S.allowCrossRoom) {
+      pool = S.projects.filter(p => {
+        const ps = S.projectState[p.id];
+        const pRoom = S.rooms.find(r=>r.projectIds.includes(p.id));
+        return ps && !ps.beingJudged && pRoom && pRoom.id === js.roomId && ps.judgedBy.includes(judgeId);
+      });
+    } else {
+      // Free roaming: revisit any unoccupied project
+      pool = S.projects.filter(p => {
+        const ps = S.projectState[p.id];
+        return ps && !ps.beingJudged;
+      });
+    }
+  }
+  if (!pool.length) return null;
+
+  function score(p) {
+    const ps = S.projectState[p.id];
+    const pRoom = S.rooms.find(r=>r.projectIds.includes(p.id));
+    let s = 0;
+    S.algo.forEach((alg, i) => {
+      const w = (S.algo.length - i) * 10;
+      if (alg === "proximity")  s += (pRoom && pRoom.id === js.roomId ? w : 0);
+      if (alg === "viewcount")  s += (10 - Math.min(ps.viewCount, 10)) * w / 10;
+      if (alg === "track")      s += (Math.random() < 0.5 ? w * 0.3 : 0);
+      if (alg === "random")     s += Math.random() * w;
+    });
+    return s;
+  }
+  pool.sort((a,b) => score(b)-score(a));
+  return pool[0];
+}
+
+function tick() {
+  S.tick++;
+  S.judges.forEach(j => {
+    const js = S.judgeState[j.id];
+    if (js.projectId != null) {
+      js.ticksLeft--;
+      if (js.ticksLeft <= 0) {
+        const ps = S.projectState[js.projectId];
+        if (ps) {
+          ps.beingJudged = false;
+          ps.scores.push({
+            judgeId: j.id,
+            execution:    Math.ceil(Math.random()*5),
+            design:       Math.ceil(Math.random()*5),
+            presentation: Math.ceil(Math.random()*5),
+            innovation:   Math.ceil(Math.random()*5),
+          });
+          ps.judgedBy.push(j.id);
+        }
+        const proj = S.projects.find(p=>p.id===js.projectId);
+        S.log.push({ t:S.tick, judge:j.name, project:proj?proj.name:"?", action:"finished", crossed:false });
+        js.projectId = null;
+      }
+    } else {
+      const next = pickNext(j.id);
+      if (next) {
+        const ps = S.projectState[next.id];
+        ps.beingJudged = true;
+        ps.viewCount++;
+        const newRoom = S.rooms.find(r=>r.projectIds.includes(next.id));
+        const crossed = newRoom && newRoom.id !== js.roomId;
+        if (newRoom) js.roomId = newRoom.id;
+        js.projectId = next.id;
+        js.ticksLeft = 5;
+        S.log.push({ t:S.tick, judge:j.name, project:next.name, action:"started judging", crossed, roomName: newRoom?newRoom.name:"?" });
+      }
+    }
+  });
+
+  // Done condition: every project has minVisits scores
+  const allDone = S.projects.every(p => S.projectState[p.id] && S.projectState[p.id].scores.length >= S.minVisits);
+  if (allDone) { S.simDone = true; stopSim(); }
+
+  // Safety stop at very high tick count to avoid infinite loop
+  if (S.tick > S.numProjects * S.minVisits * 10) { S.simDone = true; stopSim(); }
+}
+
+function stopSim() {
+  S.simRunning = false;
+  if (S._timer) { clearInterval(S._timer); S._timer = null; }
+}
+
+function toggleSim() {
+  if (S.simRunning) { stopSim(); render(); }
+  else {
+    S.simRunning = true;
+    S._timer = setInterval(() => { tick(); render(); if (S.simDone) stopSim(); }, S.speed);
+    render();
+  }
+}
+
+function stepSim() { tick(); render(); }
+
+function computeResults() {
+  const judgeNorms = {};
+  S.judges.forEach(j => {
+    const entries = [];
+    S.projects.forEach(p => {
+      (S.projectState[p.id]?.scores||[]).filter(s=>s.judgeId===j.id).forEach(s => {
+        entries.push({ pid:p.id, raw: s.execution+s.design+s.presentation+s.innovation });
+      });
+    });
+    if (entries.length) {
+      const avg = entries.reduce((a,e)=>a+e.raw,0)/entries.length;
+      const std = Math.sqrt(entries.reduce((a,e)=>a+(e.raw-avg)**2,0)/entries.length) || 1;
+      judgeNorms[j.id] = entries.map(e => ({ pid:e.pid, norm:(e.raw-avg)/std }));
+    }
+  });
+  const agg = {};
+  S.projects.forEach(p => { agg[p.id] = { sum:0, cnt:0 }; });
+  Object.values(judgeNorms).forEach(arr => arr.forEach(e => { if(agg[e.pid]){agg[e.pid].sum+=e.norm;agg[e.pid].cnt++;} }));
+  S.results = S.projects.map(p => {
+    const ps = S.projectState[p.id]||{scores:[],viewCount:0};
+    const rawAvg = ps.scores.length ? ps.scores.reduce((a,s)=>a+s.execution+s.design+s.presentation+s.innovation,0)/ps.scores.length : 0;
+    const a = agg[p.id]||{sum:0,cnt:1};
+    return { id:p.id, name:p.name, track:p.track, views:ps.viewCount, raw:rawAvg, norm: a.cnt? a.sum/a.cnt : 0 };
+  }).sort((a,b) => b.norm-a.norm);
+}
+
+// ─────────────────────────────────────────────
+//  ROOM MANAGEMENT
+// ─────────────────────────────────────────────
+function addRoom() {
+  const id = Math.max(...S.rooms.map(r=>r.id), 0) + 1;
+  const ci = (S.rooms.length) % ROOM_COLORS.length;
+  S.rooms.push({ id, name: ROOM_NAMES[ci]||`Room ${id}`, color:ROOM_COLORS[ci], projectIds:[], rows:3, cols:8, sections:[] });
+  render();
+}
+function removeRoom(id) {
+  S.rooms = S.rooms.filter(r=>r.id!==id);
+  render();
+}
+function renameRoom(id, val) {
+  const r = S.rooms.find(x=>x.id===id); if(r) r.name = val;
+}
+function updateRoomRange(id) {
+  const from = +(document.getElementById(`r${id}-from`)||{}).value;
+  const to   = +(document.getElementById(`r${id}-to`)||{}).value;
+  if (!from||!to||from>to||from<1||to>S.numProjects) return;
+  const r = S.rooms.find(x=>x.id===id);
+  r.projectIds = range(from, to);
+  render();
+}
+function updateLayout(id) {
+  const rows = +(document.getElementById(`r${id}-rows`)||{}).value||3;
+  const cols = +(document.getElementById(`r${id}-cols`)||{}).value||8;
+  const r = S.rooms.find(x=>x.id===id);
+  r.rows = rows; r.cols = cols;
+  render();
+}
+function addSection(id) {
+  const r = S.rooms.find(x=>x.id===id);
+  if (!r) return;
+  if (!r.sections) r.sections = [];
+  r.sections.push({ label:`Side ${r.sections.length+1}`, cols:4, gap:12 });
+  render();
+}
+function removeSection(id, si) {
+  const r = S.rooms.find(x=>x.id===id);
+  if (!r) return;
+  r.sections.splice(si,1);
+  render();
+}
+function clearSections(id) {
+  const r = S.rooms.find(x=>x.id===id);
+  if (!r) return;
+  r.sections = [];
+  render();
+}
+function updateSection(id, si, key, val) {
+  const r = S.rooms.find(x=>x.id===id);
+  if (!r||!r.sections[si]) return;
+  r.sections[si][key] = val;
+  render();
+}
+
+// ─────────────────────────────────────────────
+//  ALGORITHM REORDER
+// ─────────────────────────────────────────────
+function moveAlgo(idx, dir) {
+  const ni = idx + dir;
+  if (ni < 0 || ni >= S.algo.length) return;
+  [S.algo[idx], S.algo[ni]] = [S.algo[ni], S.algo[idx]];
+  render();
+}
+
+// ─────────────────────────────────────────────
+//  NAVIGATION
+// ─────────────────────────────────────────────
+function go(screen) { S.screen = screen; render(); }
+function startSim() { initSimState(); S.screen = "sim"; render(); }
+function resetAll() {
+  stopSim();
+  S.simDone = false; S.results = [];
+  go("setup");
+}
+
+// ─────────────────────────────────────────────
+//  TAB SWITCHING
+// ─────────────────────────────────────────────
+function switchTab(el, tabId) {
+  document.querySelectorAll(".tab").forEach(t=>t.classList.remove("active"));
+  el.classList.add("active");
+  document.querySelectorAll(".tab-panel").forEach(p=>p.style.display="none");
+  const panel = document.getElementById(tabId);
+  if (panel) panel.style.display = "block";
+}
+
+// ─────────────────────────────────────────────
+//  DRAG-AND-DROP ALGO
+// ─────────────────────────────────────────────
+function attachHandlers() {
+  document.querySelectorAll(".algo-item").forEach(item => {
+    item.addEventListener("dragstart", e => { e.dataTransfer.setData("text/plain", item.dataset.idx); });
+    item.addEventListener("dragover",  e => { e.preventDefault(); item.classList.add("drag-over"); });
+    item.addEventListener("dragleave", ()=> item.classList.remove("drag-over"));
+    item.addEventListener("drop", e => {
+      e.preventDefault(); item.classList.remove("drag-over");
+      const from = +e.dataTransfer.getData("text/plain");
+      const to   = +item.dataset.idx;
+      if (from !== to) { const a = S.algo.splice(from,1)[0]; S.algo.splice(to,0,a); render(); }
+    });
+  });
+}
+
+// ─────────────────────────────────────────────
+//  BOOT
+// ─────────────────────────────────────────────
+initData();
+render();
+</script>
+</body>
+</html>
